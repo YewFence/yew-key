@@ -16,7 +16,7 @@ func PromptProfile(input io.Reader, output io.Writer, initial appconfig.Profile)
 	if err != nil {
 		return appconfig.Profile{}, err
 	}
-	initial.Provider, err = prompt(reader, output, "Provider infisical or openbao", initial.Provider)
+	initial.Provider, err = prompt(reader, output, "Provider infisical, openbao or sops", initial.Provider)
 	if err != nil {
 		return appconfig.Profile{}, err
 	}
@@ -61,6 +61,11 @@ func PromptProfile(input io.Reader, output io.Writer, initial appconfig.Profile)
 		}
 		if initial.OpenBao.KVVersion == 0 {
 			initial.OpenBao.KVVersion = 2
+		}
+	case "sops":
+		initial.Sops.File, err = prompt(reader, output, "Sops encrypted dotenv file path", initial.Sops.File)
+		if err != nil {
+			return appconfig.Profile{}, err
 		}
 	default:
 		return appconfig.Profile{}, fmt.Errorf("unsupported provider %q", initial.Provider)

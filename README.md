@@ -50,8 +50,9 @@ yewk profile add
 > 支持的 Secrets Manager：
 > - [Infisical](https://infisical.com)
 > - [OpenBao](https://www.openbao.org)
+> - [sops](https://getsops.io) 加密的 dotenv 文件
 
-Infisical 认证读取当前进程里的 `INFISICAL_TOKEN`，OpenBao 认证读取 `BAO_TOKEN` 或 `VAULT_TOKEN`。
+Infisical 认证读取当前进程里的 `INFISICAL_TOKEN`，OpenBao 认证读取 `BAO_TOKEN` 或 `VAULT_TOKEN`。sops 走本机 `sops` 命令，沿用它自己的凭证查找顺序（`SOPS_AGE_KEY` / `SOPS_AGE_KEY_FILE` / `SOPS_AGE_KEY_CMD` / `AGE_KEY` / 默认 age 密钥文件），都没有时会交互式询问 age 私钥，且只在本次同步的内存中使用。
 
 ```bash
 # 以 Infisical 为例
@@ -125,6 +126,22 @@ remote_key = "DATABASE_URL"
 env_name = "DATABASE_URL"
 ```
 
+### sops dotenv profile 示例。
+
+```toml
+[[profiles]]
+name = "local"
+provider = "sops"
+keyring_service = "yewk"
+
+[profiles.sops]
+file = "~/secrets/dev.env"
+
+[[profiles.env]]
+remote_key = "DATABASE_URL"
+env_name = "DATABASE_URL"
+```
+
 ### 高级 keyring 配置
 
 默认情况下，yewk 不会指定 Linux Secret Service 的 collection 名称，而是让系统 keyring 按当前桌面环境选择默认位置。需要固定 collection 时，可以手动编辑配置文件并增加 `keyring_collection`。
@@ -141,7 +158,7 @@ keyring_collection = "kdewallet"
 
 ## 安全边界
 
-1. yewk 只把业务 secret 的本地副本写入系统 keyring，不保存 Infisical token、OpenBao token、machine identity client secret 或 AppRole secret id。
+1. yewk 只把业务 secret 的本地副本写入系统 keyring，不保存 Infisical token、OpenBao token、machine identity client secret、AppRole secret id 或 sops age 私钥。
 2. `env` 默认只输出变量名，`--reveal` 输出的内容会进入当前 shell 环境，并按环境变量机制被子进程继承。
 3. 只在显式执行 `sync` 命令时才会连接网络从远端 secret manager 获取 secret 并写入系统 keyring，`env` 和 `status` 等命令不会联网。
 

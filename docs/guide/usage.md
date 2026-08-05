@@ -38,6 +38,16 @@ yewk profile add \
   --env DATABASE_URL=DATABASE_URL
 ```
 
+sops 加密的 dotenv 文件可以这样创建。
+
+```bash
+yewk profile add \
+  --name local \
+  --provider sops \
+  --sops-file ~/secrets/dev.env \
+  --env DATABASE_URL=DATABASE_URL
+```
+
 需要直接修改配置时使用编辑命令，会使用 `$EDITOR` 环境变量指定的编辑器打开配置文件。
 
 ```bash
@@ -56,6 +66,12 @@ OpenBao 使用当前进程里的 `BAO_TOKEN` 或 `VAULT_TOKEN`，地址优先读
 
 ```bash
 export BAO_TOKEN="..."
+```
+
+sops 通过本机的 `sops` 命令解密，凭证沿用 sops 自己的查找顺序：先看当前进程里的 `SOPS_AGE_KEY`、`SOPS_AGE_KEY_FILE` 或 `SOPS_AGE_KEY_CMD`，其次看 `AGE_KEY`，再看 sops 默认的 age 密钥文件（`$XDG_CONFIG_HOME/sops/age/keys.txt`）。都不存在时 `sync` 会交互式询问 age 私钥，私钥只在本次同步的进程内存里通过子进程环境传给 `sops`，不写入配置文件，也不写入 keyring。
+
+```bash
+export SOPS_AGE_KEY="AGE-SECRET-KEY-..."
 ```
 
 ## 同步到 Keyring
@@ -143,6 +159,22 @@ address = "https://bao.example.com"
 mount = "secret"
 path = "apps/api"
 kv_version = 2
+
+[[profiles.env]]
+remote_key = "DATABASE_URL"
+env_name = "DATABASE_URL"
+```
+
+sops profile 示例。
+
+```toml
+[[profiles]]
+name = "local"
+provider = "sops"
+keyring_service = "yewk"
+
+[profiles.sops]
+file = "~/secrets/dev.env"
 
 [[profiles.env]]
 remote_key = "DATABASE_URL"

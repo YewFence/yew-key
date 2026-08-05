@@ -22,6 +22,7 @@ type Profile struct {
 	KeyringCollection string           `toml:"keyring_collection,omitempty"`
 	Infisical         InfisicalProfile `toml:"infisical,omitempty"`
 	OpenBao           OpenBaoProfile   `toml:"openbao,omitempty"`
+	Sops              SopsProfile      `toml:"sops,omitempty"`
 	Env               []EnvMapping     `toml:"env,omitempty"`
 }
 
@@ -39,6 +40,10 @@ type OpenBaoProfile struct {
 	Mount     string `toml:"mount,omitempty"`
 	Path      string `toml:"path,omitempty"`
 	KVVersion int    `toml:"kv_version,omitempty"`
+}
+
+type SopsProfile struct {
+	File string `toml:"file,omitempty"`
 }
 
 type EnvMapping struct {
@@ -117,8 +122,11 @@ func ValidateProfile(profile Profile) error {
 	if profile.Name == "" {
 		return errors.New("profile name is required")
 	}
-	if profile.Provider != "infisical" && profile.Provider != "openbao" {
+	if profile.Provider != "infisical" && profile.Provider != "openbao" && profile.Provider != "sops" {
 		return fmt.Errorf("profile %q has unsupported provider %q", profile.Name, profile.Provider)
+	}
+	if profile.Provider == "sops" && profile.Sops.File == "" {
+		return fmt.Errorf("profile %q is missing sops file", profile.Name)
 	}
 	if len(profile.Env) == 0 {
 		return fmt.Errorf("profile %q must define at least one env mapping", profile.Name)
@@ -141,6 +149,7 @@ func NormalizeProfile(profile Profile) Profile {
 			profile.Infisical.SecretPath = "/"
 		}
 		profile.OpenBao = OpenBaoProfile{}
+		profile.Sops = SopsProfile{}
 	case "openbao":
 		if profile.OpenBao.Mount == "" {
 			profile.OpenBao.Mount = "secret"
@@ -149,6 +158,10 @@ func NormalizeProfile(profile Profile) Profile {
 			profile.OpenBao.KVVersion = 2
 		}
 		profile.Infisical = InfisicalProfile{}
+		profile.Sops = SopsProfile{}
+	case "sops":
+		profile.Infisical = InfisicalProfile{}
+		profile.OpenBao = OpenBaoProfile{}
 	}
 	if profile.KeyringService == "" {
 		profile.KeyringService = "yewk"

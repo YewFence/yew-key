@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"sort"
 	"strings"
@@ -33,14 +34,19 @@ type Factory interface {
 	Provider(name string) (Provider, error)
 }
 
-type DefaultFactory struct{}
+type DefaultFactory struct {
+	Stdin  io.Reader
+	Stdout io.Writer
+}
 
-func (DefaultFactory) Provider(name string) (Provider, error) {
+func (factory DefaultFactory) Provider(name string) (Provider, error) {
 	switch name {
 	case "infisical":
 		return InfisicalProvider{}, nil
 	case "openbao":
 		return OpenBaoProvider{}, nil
+	case "sops":
+		return SopsProvider{Stdin: factory.Stdin, Stdout: factory.Stdout}, nil
 	default:
 		return nil, fmt.Errorf("unsupported provider %q", name)
 	}

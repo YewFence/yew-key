@@ -29,7 +29,12 @@ Infisical uses INFISICAL_TOKEN.
   export INFISICAL_TOKEN="$(infisical user get token --plain)"
 
 OpenBao uses BAO_TOKEN or VAULT_TOKEN.
-  export BAO_TOKEN="..."`
+  export BAO_TOKEN="..."
+
+sops uses the sops CLI with your existing age credentials, such as
+SOPS_AGE_KEY, SOPS_AGE_KEY_FILE, or the default sops age key file.
+When none are available, sync asks for the age private key without storing it.
+  export SOPS_AGE_KEY="AGE-SECRET-KEY-..."`
 
 type runtimeDeps struct {
 	providers provider.Factory
@@ -38,20 +43,19 @@ type runtimeDeps struct {
 }
 
 var rootCmd = newRootCommand(runtimeDeps{
-	providers: provider.DefaultFactory{},
-	keyrings:  keyringstore.DefaultOpener{},
-	stdin:     os.Stdin,
+	keyrings: keyringstore.DefaultOpener{},
+	stdin:    os.Stdin,
 })
 
 func newRootCommand(deps runtimeDeps) *cobra.Command {
+	if deps.stdin == nil {
+		deps.stdin = os.Stdin
+	}
 	if deps.providers == nil {
-		deps.providers = provider.DefaultFactory{}
+		deps.providers = provider.DefaultFactory{Stdin: deps.stdin, Stdout: os.Stderr}
 	}
 	if deps.keyrings == nil {
 		deps.keyrings = keyringstore.DefaultOpener{}
-	}
-	if deps.stdin == nil {
-		deps.stdin = os.Stdin
 	}
 
 	command := &cobra.Command{
@@ -207,7 +211,7 @@ func newProfileAddCommand(deps runtimeDeps) *cobra.Command {
 		},
 	}
 	command.Flags().StringVar(&profile.Name, "name", "", "profile name")
-	command.Flags().StringVar(&profile.Provider, "provider", "", "provider, infisical or openbao")
+	command.Flags().StringVar(&profile.Provider, "provider", "", "provider, infisical, openbao or sops")
 	command.Flags().StringVar(&profile.KeyringService, "keyring-service", "yewk", "keyring service name")
 	command.Flags().StringVar(&profile.Infisical.SiteURL, "infisical-site-url", "https://app.infisical.com", "Infisical site URL")
 	command.Flags().StringVar(&profile.Infisical.ProjectID, "infisical-project-id", "", "Infisical project ID")
@@ -219,6 +223,7 @@ func newProfileAddCommand(deps runtimeDeps) *cobra.Command {
 	command.Flags().StringVar(&profile.OpenBao.Mount, "openbao-mount", "secret", "OpenBao KV mount")
 	command.Flags().StringVar(&profile.OpenBao.Path, "openbao-path", "", "OpenBao secret path")
 	command.Flags().IntVar(&profile.OpenBao.KVVersion, "openbao-kv-version", 2, "OpenBao KV version")
+	command.Flags().StringVar(&profile.Sops.File, "sops-file", "", "path to a sops encrypted dotenv file")
 	command.Flags().StringArrayVar(&mappings, "env", nil, "env mapping as REMOTE_KEY=ENV_NAME")
 	return command
 }
