@@ -7,7 +7,7 @@
 a CLI to sync secrets from trusted managers into your local system keyring and load them into terminal sessions without writing secret values to plaintext files
 
 > [!NOTE]
-> 本项目目前处于早期开发阶段，核心功能可能缺失，无法保证向后兼容性。
+> Archived: Migrate to [Agent-Vault](https://github.com/Infisical/agent-vault) and [fnox](https://github.com/jdx/fnox)
 
 ## 快速开始
 
